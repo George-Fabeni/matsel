@@ -76,7 +76,7 @@ function Header() {
       <div className="brand"><span className="logo"><Icon name="logo" size={22} /></span>MatSel</div>
       <input className="proj-name" value={project.name} onChange={(e) => renameProject(e.target.value)} aria-label="Nome do projeto" />
       <SearchBox />
-      <span className="muted small hide-sm">{db ? `${db.dataset.meta.name} · ${db.materials.length} materiais` : ''}</span>
+      <span className="muted small hide-sm">{db ? `${db.materials.length} materiais` : ''}</span>
       <div className="top-actions">
         <button className="btn small" onClick={() => { if (confirm('Começar um projeto novo? Exporte o atual com Salvar se quiser guardá-lo.')) setProject(newProject()) }}><Icon name="file" size={15} />Novo</button>
         <button className="btn small" onClick={() => fileRef.current?.click()}><Icon name="open" size={15} />Abrir</button>

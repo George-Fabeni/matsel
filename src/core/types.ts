@@ -21,6 +21,10 @@ export interface MaterialRecord {
   class: string
   /** Valores alinhados com Dataset.properties; null = sem dado. */
   v: (Range | null)[]
+  /** Informações gerais em texto: pares [campo, valor] (designação, usos típicos...). */
+  info?: [string, string][]
+  /** Composição: pares [componente, valor], ex.: ["Al", "90 – 92 %"] ou ["Polímero base", "PP"]. */
+  comp?: [string, string][]
 }
 
 export interface Dataset {
@@ -40,6 +44,8 @@ export interface ChartDef {
   id: string
   x: Axis
   y: Axis
+  /** Rótulos fixados pelo usuário: deslocamento (px) do canto do rótulo em relação ao centro da elipse. */
+  labels?: { id: string; dx: number; dy: number }[]
 }
 
 interface ReqBase {

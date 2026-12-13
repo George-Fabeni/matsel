@@ -29,7 +29,7 @@ export class JsonUrlSource implements DataSource {
 
 /** Fontes disponíveis. Para adicionar uma base nova, registre aqui. */
 export const dataSources: DataSource[] = [
-  new JsonUrlSource('edupack-l3', 'EduPack 2020 Level 3 (uso pessoal)', `${import.meta.env.BASE_URL}data/dataset.json`),
+  new JsonUrlSource('edupack-l3', 'Base local (uso pessoal)', `${import.meta.env.BASE_URL}data/dataset.json`),
 ]
 
 /** Dataset indexado para consultas rápidas. */

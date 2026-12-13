@@ -4,6 +4,27 @@ import { classLabel, familyLabel, groupDef, groupOf } from '../../core/labels'
 import { fmtRange } from '../../core/format'
 import type { MaterialRecord } from '../../core/types'
 
+/** Seção de texto da ficha, recolhida por padrão: só o título aparece até clicar. */
+function TextSection({ title, rows }: { title: string; rows?: [string, string][] }) {
+  return (
+    <details className="ds-section ds-collapse">
+      <summary><h2>{title}</h2><span className="caret" aria-hidden>▸</span></summary>
+      {rows?.length ? (
+        <table className="ds-table">
+          <tbody>
+            {rows.map(([k, v], n) => (
+              <tr key={n}>
+                <th scope="row">{k}</th>
+                <td className="txt" colSpan={2}>{v}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <p className="muted small">Ainda sem dados para este material.</p>}
+    </details>
+  )
+}
+
 export function Datasheet({ m }: { m: MaterialRecord }) {
   const db = useStore((s) => s.db)!
   const compareIds = useStore((s) => s.project.compareIds)
@@ -27,6 +48,8 @@ export function Datasheet({ m }: { m: MaterialRecord }) {
         <button className="btn" onClick={() => { select(m.id); setModule('selection') }}>Ver no gráfico</button>
       </div>
       <div className="ds-grid">
+        <TextSection title="Informações gerais" rows={m.info} />
+        <TextSection title="Composição" rows={m.comp} />
         {groupsOfProps.map((grp) => {
           const props = db.props.map((p, k) => ({ p, v: m.v[k] })).filter((x) => x.p.group === grp && (!hideEmpty || x.v))
           if (!props.length) return null
@@ -48,7 +71,7 @@ export function Datasheet({ m }: { m: MaterialRecord }) {
           )
         })}
       </div>
-      <p className="muted small">Fonte: {db.dataset.meta.source}. Valores em faixa mínimo – máximo, 3 algarismos significativos.</p>
+      <p className="muted small">Valores em faixa mínimo – máximo, 3 algarismos significativos.</p>
     </article>
   )
 }

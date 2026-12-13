@@ -4,8 +4,8 @@ import { classLabel, familyLabel } from '../core/labels'
 import { classKey } from '../core/types'
 
 /**
- * Escolha de famílias e subclasses. Clicar numa família marca a família inteira e abre
- * as subclasses (todas marcadas), que podem ser desmarcadas uma a uma.
+ * Escolha de famílias e subclasses. A caixa da família marca a família inteira (e abre as
+ * subclasses, todas marcadas); clicar no nome só abre ou fecha a lista de subclasses.
  * value = lista de "família|classe" aceitas; vazio = nenhuma restrição.
  */
 export function FamilyPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
@@ -48,11 +48,7 @@ export function FamilyPicker({ value, onChange }: { value: string[]; onChange: (
                   onChange(state === 'all' ? rest : [...rest, ...keys])
                   if (state !== 'all' && !isOpen) toggleOpen(fam)
                 }} />
-              <button className="fam-name" onClick={() => {
-                // Clicar no nome: seleciona a família inteira (se ainda não estiver) e abre as subclasses.
-                if (state === 'none') onChange([...value, ...keys])
-                toggleOpen(fam)
-              }}>
+              <button className="fam-name" aria-expanded={isOpen} onClick={() => toggleOpen(fam)}>
                 {familyLabel(fam)} <span className="muted">{total}</span>
                 <span className="caret">{isOpen ? '▾' : '▸'}</span>
               </button>

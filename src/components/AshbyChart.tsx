@@ -69,6 +69,8 @@ export function AshbyChart({ chart, onAxisClick }: { chart: ChartDef; onAxisClic
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number; mode: 'box' | 'pan'; dom?: { x: [number, number]; y: [number, number] } } | null>(null)
   const [slopeText, setSlopeText] = useState<string | null>(null)
   const [above, setAbove] = useState(true)
+  const [labelDrag, setLabelDrag] = useState<{ id: string; sx: number; sy: number; dx0: number; dy0: number; dx: number; dy: number; moved: boolean; pinned: boolean } | null>(null)
+  const { updateChart } = useStore.getState()
 
   useEffect(() => {
     const el = wrapRef.current
@@ -201,10 +203,29 @@ export function AshbyChart({ chart, onAxisClick }: { chart: ChartDef; onAxisClic
     return pts.length > 1 ? { id: l.id, d: `M${pts.join('L')}`, enabled: l.enabled } : null
   }).filter((p): p is { id: string; d: string; enabled: boolean } => !!p)
 
+  const pinned = chart.labels ?? []
   const labelSet = new Set<number>()
   sel.ranked.slice(0, sel.rankReq ? 6 : 0).forEach((i) => labelSet.add(i))
   const selIdx = selectedId ? db.materials.findIndex((m) => m.id === selectedId) : -1
   if (selIdx >= 0) labelSet.add(selIdx)
+  pinned.forEach((p) => {
+    const i = db.materials.findIndex((m) => m.id === p.id)
+    if (i >= 0) labelSet.add(i)
+  })
+
+  const startLabelDrag = (e: React.MouseEvent, id: string, dx: number, dy: number, isPinned: boolean) => {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    const r = ((e.currentTarget as SVGGElement).ownerSVGElement as SVGSVGElement).getBoundingClientRect()
+    setLabelDrag({ id, sx: e.clientX - r.left, sy: e.clientY - r.top, dx0: dx, dy0: dy, dx, dy, moved: false, pinned: isPinned })
+  }
+  const finishLabelDrag = () => {
+    if (!labelDrag) return
+    const rest = pinned.filter((p) => p.id !== labelDrag.id)
+    if (labelDrag.moved) updateChart(chart.id, { labels: [...rest, { id: labelDrag.id, dx: labelDrag.dx, dy: labelDrag.dy }] })
+    else if (labelDrag.pinned) updateChart(chart.id, { labels: rest }) // clique simples num rótulo fixado: apaga
+    setLabelDrag(null)
+  }
 
   const local = (e: React.MouseEvent) => {
     const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
@@ -239,9 +260,17 @@ export function AshbyChart({ chart, onAxisClick }: { chart: ChartDef; onAxisClic
   const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const { px, py } = local(e)
     setCursor({ x: sx.invert(px), y: sy.invert(py) })
+    if (labelDrag) {
+      const ddx = px - labelDrag.sx
+      const ddy = py - labelDrag.sy
+      const moved = labelDrag.moved || Math.abs(ddx) + Math.abs(ddy) > 3
+      setLabelDrag({ ...labelDrag, dx: labelDrag.dx0 + ddx, dy: labelDrag.dy0 + ddy, moved })
+      return
+    }
     if (!drag) return
     if (drag.mode === 'box') setDrag({ ...drag, x1: px, y1: py })
     else if (drag.dom) {
+      setDrag({ ...drag, x1: px, y1: py })
       const shift = (log: boolean, d: [number, number], range: [number, number], delta: number): [number, number] => {
         const s = makeScale(log, d, range)
         return [s.invert(range[0] - delta), s.invert(range[1] - delta)]
@@ -254,6 +283,9 @@ export function AshbyChart({ chart, onAxisClick }: { chart: ChartDef; onAxisClic
   }
 
   const onUp = () => {
+    if (labelDrag) { finishLabelDrag(); return }
+    // Clique (sem arrastar) numa área vazia do gráfico: limpa a seleção.
+    if (drag?.mode === 'pan' && Math.abs(drag.x1 - drag.x0) + Math.abs(drag.y1 - drag.y0) < 4 && tool === 'select') select(null)
     if (drag?.mode === 'box' && Math.abs(drag.x1 - drag.x0) > 6 && Math.abs(drag.y1 - drag.y0) > 6) {
       const xa = sx.invert(Math.min(drag.x0, drag.x1))
       const xb = sx.invert(Math.max(drag.x0, drag.x1))
@@ -298,7 +330,7 @@ export function AshbyChart({ chart, onAxisClick }: { chart: ChartDef; onAxisClic
     <div className="chart-wrap">
       <div ref={wrapRef} className="chart-canvas">
         <svg id={`chart-svg-${chart.id}`} xmlns="http://www.w3.org/2000/svg" fontFamily="Inter, 'Segoe UI', Arial, sans-serif" width={W} height={H} onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp}
-          onMouseLeave={() => { setCursor(null); setDrag(null) }} onWheel={onWheel}
+          onMouseLeave={() => { setCursor(null); setDrag(null); if (labelDrag) finishLabelDrag() }} onWheel={onWheel}
           style={{ cursor: tool === 'select' ? (drag ? 'grabbing' : 'default') : 'crosshair', userSelect: 'none' }}
           role="img" aria-label={`Gráfico ${exprTitle(chart.y.expr, db)} versus ${exprTitle(chart.x.expr, db)}`}>
           <defs>
@@ -336,15 +368,33 @@ export function AshbyChart({ chart, onAxisClick }: { chart: ChartDef; onAxisClic
               const x0 = sx(b.x.min), x1 = sx(b.x.max), y0 = sy(b.y.max), y1 = sy(b.y.min)
               return <rect key={b.id} x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill="#e0552b" fillOpacity={0.05} stroke="#e0552b" strokeDasharray="5 4" strokeOpacity={b.enabled ? 1 : 0.3} pointerEvents="none" />
             })}
+          </g>
+          <g clipPath={`url(#clip-${chart.id})`}>
             {[...labelSet].map((i) => {
               const s = shapes[i]
               if (!s) return null
-              const name = db.materials[i].name
-              const text = name.length > 34 ? `${name.slice(0, 33)}…` : name
+              const m = db.materials[i]
+              const pin = pinned.find((p) => p.id === m.id)
+              const live = labelDrag?.id === m.id ? labelDrag : null
+              const dx = live ? live.dx : pin ? pin.dx : s.rx + 4
+              const dy = live ? live.dy : pin ? pin.dy : -10
+              const text = m.name.length > 34 ? `${m.name.slice(0, 33)}…` : m.name
+              const w = text.length * 6.3 + 10
+              const x = s.cx + dx
+              const y = s.cy + dy
+              const dark = i === selIdx
+              // Linha de chamada até a elipse quando o rótulo foi afastado.
+              const lx = Math.max(x, Math.min(s.cx, x + w))
+              const ly = Math.max(y, Math.min(s.cy, y + 18))
+              const far = Math.hypot(lx - s.cx, ly - s.cy) > Math.max(s.rx, s.ry) + 6
               return (
-                <g key={`l${i}`} pointerEvents="none">
-                  <rect x={s.cx + s.rx + 4} y={s.cy - 10} width={text.length * 6.3 + 10} height={18} rx={4} fill={i === selIdx ? '#111827' : '#ffffff'} stroke="#c9ced6" />
-                  <text x={s.cx + s.rx + 9} y={s.cy + 3} fontSize={11} fill={i === selIdx ? '#ffffff' : '#1c2330'}>{text}</text>
+                <g key={`l${m.id}`} className={`chart-label ${pin ? 'pinned' : ''}`}
+                  style={{ pointerEvents: tool === 'select' ? 'auto' : 'none', cursor: live?.moved ? 'grabbing' : 'grab' }}
+                  onMouseDown={(e) => startLabelDrag(e, m.id, dx, dy, !!pin)}>
+                  <title>{pin ? 'Arraste para mover · clique para remover' : 'Arraste para fixar o rótulo'}</title>
+                  {far && <line x1={s.cx} y1={s.cy} x2={lx} y2={ly} stroke="#6b7480" strokeWidth={1} />}
+                  <rect x={x} y={y} width={w} height={18} rx={4} fill={dark ? '#111827' : '#ffffff'} stroke={pin ? '#2457c5' : '#c9ced6'} />
+                  <text x={x + 5} y={y + 13} fontSize={11} fill={dark ? '#ffffff' : '#1c2330'}>{text}</text>
                 </g>
               )
             })}
@@ -377,12 +427,8 @@ export function AshbyChart({ chart, onAxisClick }: { chart: ChartDef; onAxisClic
           </div>
         )}
       </div>
-      <div className="chart-foot">
-        <div className="legend">
-          {groups.filter((g) => usedGroups.has(g.id)).map((g) => (
-            <span key={g.id}><i style={{ background: g.color }} />{g.label}</span>
-          ))}
-        </div>
+      {tool !== 'select' && (
+        <div className="chart-toolrow">
         {tool === 'index' && (
           <span className="line-ctl">
             <label>Inclinação
@@ -401,9 +447,17 @@ export function AshbyChart({ chart, onAxisClick }: { chart: ChartDef; onAxisClic
             ? 'Clique no gráfico: a linha segue o índice do projeto e define o corte'
             : 'Clique no gráfico para posicionar a linha (inclinação ao lado)')}
           {tool === 'box' && 'Arraste para criar uma caixa de seleção'}
-          {tool === 'select' && cursor && `X = ${fmt(cursor.x)}   Y = ${fmt(cursor.y)}`}
         </span>
-        {zoom && <button className="link" onClick={() => setZoom(null)}>Autoescala</button>}
+        </div>
+      )}
+      <div className="chart-foot">
+        <div className="legend">
+          {groups.filter((g) => usedGroups.has(g.id)).map((g) => (
+            <span key={g.id}><i style={{ background: g.color }} />{g.label}</span>
+          ))}
+        </div>
+        <span className="coords" aria-live="off">{cursor ? <>X = {fmt(cursor.x)}<br />Y = {fmt(cursor.y)}</> : ''}</span>
+        <button className="link autoscale" style={{ visibility: zoom ? 'visible' : 'hidden' }} onClick={() => setZoom(null)}>Autoescala</button>
       </div>
     </div>
   )
