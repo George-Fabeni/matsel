@@ -12,7 +12,9 @@ function TextSection({ title, rows }: { title: string; rows?: [string, string][]
       {rows?.length ? (
         <table className="ds-table">
           <tbody>
-            {rows.map(([k, v], n) => (
+            {rows.map(([k, v], n) => !v ? (
+              <tr key={n} className="ds-sub"><th colSpan={3}>{k}</th></tr>
+            ) : (
               <tr key={n}>
                 <th scope="row">{k}</th>
                 <td className="txt" colSpan={2}>{v}</td>

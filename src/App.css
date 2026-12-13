@@ -250,6 +250,7 @@ label.inline.big { font-size: 15px; margin: 8px 0; }
 .ds-table td { padding: 5px 0 5px 10px; border-bottom: 1px solid var(--line2); white-space: nowrap; }
 .ds-table td.unit { color: var(--muted); width: 90px; }
 .ds-table td.txt { white-space: normal; }
+.ds-table tr.ds-sub th { padding-top: 12px; font-weight: 600; color: #163a7a; }
 .ds-collapse > summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
 .ds-collapse > summary::-webkit-details-marker { display: none; }
 .ds-collapse > summary h2 { margin: 0; }
