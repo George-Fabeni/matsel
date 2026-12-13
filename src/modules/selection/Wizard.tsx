@@ -3,7 +3,8 @@ import { useStore } from '../../store'
 import { components, objectives, buildIndex, findCase, type ObjectiveKey } from '../../core/indices'
 import { prettyExpr } from '../../core/expr'
 import { runSelection } from '../../core/selection'
-import { groups } from '../../core/labels'
+import { familyLabel } from '../../core/labels'
+import { FamilyPicker, defaultClasses } from '../../components/FamilyPicker'
 import { fmt, uid } from '../../core/format'
 import type { GroupRequirement, IndexRequirement, LimitRequirement, Requirement } from '../../core/types'
 
@@ -62,8 +63,8 @@ export function Wizard() {
     return out
   })
   // Por padrão, fibras soltas e fluidos ficam de fora: não servem como material de peça.
-  const [fams, setFams] = useState<string[]>(() => existing.find((r): r is GroupRequirement => r.kind === 'group')?.groups
-    ?? groups.map((g) => g.id).filter((g) => g !== 'fibers' && g !== 'fluids'))
+  const [fams, setFams] = useState<string[]>(() => existing.find((r): r is GroupRequirement => r.kind === 'group')?.classes
+    ?? defaultClasses(db.materials))
   const [makeChart, setMakeChart] = useState(true)
   const [cut, setCut] = useState<'none' | '10' | '20' | '50'>('none')
 
@@ -78,7 +79,7 @@ export function Wizard() {
     const old = existing.find((r): r is LimitRequirement => r.kind === 'limit' && r.expr === key)
     return [{ id: old?.id ?? uid(), kind: 'limit', enabled: true, expr: key, min, max }]
   })
-  const groupReq: GroupRequirement[] = fams.length ? [{ id: existing.find((r) => r.kind === 'group')?.id ?? uid(), kind: 'group', enabled: true, groups: fams }] : []
+  const groupReq: GroupRequirement[] = fams.length ? [{ id: existing.find((r) => r.kind === 'group')?.id ?? uid(), kind: 'group', enabled: true, classes: fams }] : []
   const indexReq: IndexRequirement = {
     id: oldIndex?.id ?? uid(), kind: 'index', enabled: true, expr: idx.expr, maximize: true,
     caseLabel, caseId: ic.id, objective, chartX: idx.chartX, chartY: idx.chartY,
@@ -98,7 +99,7 @@ export function Wizard() {
       const v = i !== undefined ? preview.rankValues?.[i]?.mid : undefined
       if (v !== undefined) threshold = v
     }
-    const keep = existing.filter((r) => r.kind === 'box')
+    const keep = existing.filter((r) => r.kind === 'box' || r.kind === 'line')
     const next: Requirement[] = [{ ...indexReq, threshold }, ...limitReqs, ...groupReq, ...keep]
     replaceRequirements(next)
     if (makeChart) addChart({ x: { expr: idx.chartX, log: true }, y: { expr: idx.chartY, log: true } })
@@ -164,18 +165,8 @@ export function Wizard() {
                     )
                   })}
                 </div>
-                <h3>Famílias permitidas <span className="muted">(nenhuma marcada = todas)</span></h3>
-                <div className="chips">
-                  {groups.map((g) => {
-                    const on = fams.includes(g.id)
-                    return (
-                      <button key={g.id} className={`chip ${on ? 'on' : ''}`} style={on ? { background: g.color + '22', borderColor: g.color } : undefined}
-                        onClick={() => setFams(on ? fams.filter((x) => x !== g.id) : [...fams, g.id])}>
-                        <i style={{ background: g.color }} />{g.label}
-                      </button>
-                    )
-                  })}
-                </div>
+                <h3>Famílias permitidas <span className="muted">(clique numa família para ver as subclasses; nenhuma marcada = todas)</span></h3>
+                <div className="wz-fams"><FamilyPicker value={fams} onChange={setFams} /></div>
               </>
             )}
 
@@ -221,7 +212,7 @@ export function Wizard() {
                   <li><b>Função e objetivo:</b> {caseLabel}</li>
                   <li><b>Índice:</b> maximizar M = {prettyExpr(idx.expr, db)}</li>
                   <li><b>Limites:</b> {limitReqs.length ? limitReqs.map((l) => `${db.prop(l.expr)?.label} ${l.min !== undefined ? `≥ ${fmt(l.min)}` : ''}${l.max !== undefined ? ` ≤ ${fmt(l.max)}` : ''}`).join('; ') : 'nenhum'}</li>
-                  <li><b>Famílias:</b> {fams.length ? fams.map((f) => groups.find((g) => g.id === f)?.label).join(', ') : 'todas'}</li>
+                  <li><b>Famílias:</b> {fams.length ? [...new Set(fams.map((f) => familyLabel(f.split('|')[0])))].join(', ') + ` (${fams.length} subclasses)` : 'todas'}</li>
                   <li><b>Candidatos:</b> {preview.passCount} de {db.materials.length}{cut !== 'none' ? `, cortando nos ${cut} melhores` : ''}</li>
                 </ul>
                 <p className="muted">Os requisitos aparecem no painel da esquerda e continuam editáveis.</p>

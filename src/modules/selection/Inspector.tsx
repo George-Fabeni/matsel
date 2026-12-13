@@ -12,6 +12,7 @@ function reqName(r: Requirement, db: NonNullable<ReturnType<typeof useStore.getS
     case 'limit': return exprTitle(r.expr, db)
     case 'group': return 'Famílias'
     case 'box': return 'Caixa no gráfico'
+    case 'line': return 'Linha no gráfico'
   }
 }
 

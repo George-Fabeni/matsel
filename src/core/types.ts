@@ -73,8 +73,22 @@ export interface LimitRequirement extends ReqBase {
 
 export interface GroupRequirement extends ReqBase {
   kind: 'group'
-  /** Grupos (classes) aceitos. */
-  groups: string[]
+  /** Subclasses aceitas, como "família|classe". Vazio = todas. */
+  classes?: string[]
+  /** Formato antigo (grupos de cor); mantido só para abrir projetos antigos. */
+  groups?: string[]
+}
+
+/** Linha de seleção desenhada no gráfico (estilo EduPack): passa quem fica do lado escolhido. */
+export interface LineRequirement extends ReqBase {
+  kind: 'line'
+  chartId: string
+  x: { expr: string; log: boolean }
+  y: { expr: string; log: boolean }
+  slope: number
+  x0: number
+  y0: number
+  above: boolean
 }
 
 export interface BoxRequirement extends ReqBase {
@@ -84,7 +98,9 @@ export interface BoxRequirement extends ReqBase {
   y: { expr: string; min: number; max: number }
 }
 
-export type Requirement = IndexRequirement | LimitRequirement | GroupRequirement | BoxRequirement
+export type Requirement = IndexRequirement | LimitRequirement | GroupRequirement | BoxRequirement | LineRequirement
+
+export const classKey = (family: string, cls: string) => `${family}|${cls}`
 
 export interface Project {
   version: 1

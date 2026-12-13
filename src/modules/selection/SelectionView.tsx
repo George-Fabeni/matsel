@@ -4,6 +4,7 @@ import { Icon } from '../../components/Icon'
 import { AshbyChart } from '../../components/AshbyChart'
 import { RequirementsPanel } from './RequirementsPanel'
 import { AxisDialog } from './AxisDialog'
+import { saveChartPng } from '../../components/exportChart'
 import { Inspector } from './Inspector'
 import { compile, evaluate, prettyExpr } from '../../core/expr'
 import { groupDef, groupOf } from '../../core/labels'
@@ -22,8 +23,18 @@ function ChartArea() {
   const hideFailed = useStore((s) => s.hideFailed)
   const showEnvelopes = useStore((s) => s.showEnvelopes)
   const { setActiveChart, addChart, removeChart, setTool, setHideFailed, setShowEnvelopes } = useStore.getState()
-  const [axisOpen, setAxisOpen] = useState(false)
+  const [axisOpen, setAxisOpen] = useState<false | 'x' | 'y' | 'both'>(false)
+  const [saving, setSaving] = useState(false)
   const chart = charts.find((c) => c.id === activeId) ?? charts[0]
+  const saveImage = async () => {
+    setSaving(true)
+    try {
+      const name = `${chartName(chart, (e) => db.prop(e.trim())?.label ?? e)}`.replace(/[^\wÀ-ú ×-]+/g, '').replace(/\s+/g, ' ').trim()
+      await saveChartPng(`chart-svg-${chart.id}`, `${name || 'grafico'}.png`)
+    } finally {
+      setSaving(false)
+    }
+  }
   const sym = (e: string) => db.prop(e.trim())?.symbol ?? prettyExpr(e, db)
 
   return (
@@ -39,16 +50,17 @@ function ChartArea() {
         <span className="spacer" />
         <div className="toolbar">
           <button className={`tool ${tool === 'select' ? 'on' : ''}`} title="Selecionar, mover e dar zoom (roda do mouse)" aria-label="Selecionar" onClick={() => setTool('select')}><Icon name="pointer" size={16} /></button>
-          <button className={`tool ${tool === 'index' ? 'on' : ''}`} title="Linha de índice: clique para posicionar" aria-label="Linha de índice" onClick={() => setTool('index')}><Icon name="line" size={16} /></button>
+          <button className={`tool ${tool === 'index' ? 'on' : ''}`} title="Linha de índice: clique no gráfico para posicionar" aria-label="Linha de índice" onClick={() => setTool('index')}><Icon name="line" size={16} /></button>
           <button className={`tool ${tool === 'box' ? 'on' : ''}`} title="Seleção por caixa: arraste" aria-label="Seleção por caixa" onClick={() => setTool('box')}><Icon name="box" size={16} /></button>
           <span className="sep" />
           <button className={`tool ${showEnvelopes ? 'on' : ''}`} title="Envoltórias por família" aria-label="Envoltórias por família" onClick={() => setShowEnvelopes(!showEnvelopes)}><Icon name="envelope" size={16} /></button>
           <button className={`tool ${hideFailed ? 'on' : ''}`} title="Ocultar reprovados" aria-label="Ocultar reprovados" onClick={() => setHideFailed(!hideFailed)}><Icon name="eye" size={16} /></button>
-          <button className="tool" title="Eixos do gráfico" aria-label="Eixos do gráfico" onClick={() => setAxisOpen(true)}><Icon name="gear" size={16} /></button>
+          <button className="tool" title="Eixos do gráfico (ou clique direto num eixo)" aria-label="Eixos do gráfico" onClick={() => setAxisOpen('both')}><Icon name="gear" size={16} /></button>
+          <button className="tool" title="Salvar imagem do gráfico (PNG)" aria-label="Salvar imagem do gráfico" disabled={saving} onClick={saveImage}><Icon name="camera" size={16} /></button>
         </div>
       </div>
-      <AshbyChart key={chart.id} chart={chart} />
-      {axisOpen && <AxisDialog chart={chart} onClose={() => setAxisOpen(false)} />}
+      <AshbyChart key={chart.id} chart={chart} onAxisClick={(a) => setAxisOpen(a)} />
+      {axisOpen && <AxisDialog chart={chart} focus={axisOpen} onClose={() => setAxisOpen(false)} />}
     </section>
   )
 }

@@ -23,6 +23,7 @@ const paths: Record<string, string> = {
   file: 'M6 3h9l4 4v14H6zM14 3v5h5',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   check: 'M5 12l5 5 9-10',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   x: 'M7 7l10 10M17 7L7 17',
   logo: 'M3 14a6 4 0 1 0 12 0 6 4 0 1 0-12 0M9 9a6 4 0 1 0 12 0 6 4 0 1 0-12 0',
 }

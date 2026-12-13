@@ -3,8 +3,9 @@ import { useStore, useSelection } from '../../store'
 import { Icon } from '../../components/Icon'
 import { PropertySelect } from '../../components/PropertySelect'
 import { exprTitle, prettyExpr } from '../../core/expr'
-import { groups } from '../../core/labels'
+import { groupDef } from '../../core/labels'
 import { fmt, uid } from '../../core/format'
+import { FamilyPicker } from '../../components/FamilyPicker'
 import type { Requirement } from '../../core/types'
 
 const kindLabel: Record<Requirement['kind'], string> = {
@@ -12,6 +13,7 @@ const kindLabel: Record<Requirement['kind'], string> = {
   limit: 'Limite de propriedade',
   group: 'Famílias de materiais',
   box: 'Caixa no gráfico',
+  line: 'Linha no gráfico',
 }
 
 function NumInput({ value, onChange, label }: { value?: number; onChange: (v?: number) => void; label: string }) {
@@ -63,18 +65,30 @@ function RequirementBody({ r }: { r: Requirement }) {
       )
     }
     case 'group':
+      if (!r.classes && r.groups?.length) {
+        // Projeto antigo (grupos de cor): mostra os grupos e oferece converter.
+        return (
+          <div className="small">
+            {r.groups.map((g) => groupDef(g).label).join(', ')}
+            <button className="link" onClick={() => up({ classes: [], groups: undefined })}>Trocar por famílias e subclasses</button>
+          </div>
+        )
+      }
+      return <FamilyPicker value={r.classes ?? []} onChange={(classes) => up({ classes })} />
+    case 'line':
       return (
-        <div className="chips">
-          {groups.map((g) => {
-            const on = r.groups.includes(g.id)
-            return (
-              <button key={g.id} className={`chip ${on ? 'on' : ''}`} style={on ? { background: g.color + '22', borderColor: g.color, color: '#1c2330' } : undefined}
-                onClick={() => up({ groups: on ? r.groups.filter((x) => x !== g.id) : [...r.groups, g.id] })}>
-                <i style={{ background: g.color }} />{g.label}
-              </button>
-            )
-          })}
-        </div>
+        <>
+          <div className="small">{exprTitle(r.y.expr, db)} × {exprTitle(r.x.expr, db)}</div>
+          <div className="row">
+            <span className="muted">inclinação</span>
+            <NumInput key={String(r.slope)} label="inclinação" value={r.slope} onChange={(v) => v !== undefined && up({ slope: v })} />
+            <select value={r.above ? 'a' : 'b'} onChange={(e) => up({ above: e.target.value === 'a' })} aria-label="Lado aprovado">
+              <option value="a">acima</option>
+              <option value="b">abaixo</option>
+            </select>
+          </div>
+          <div className="muted small">Passa por ({fmt(r.x0)}; {fmt(r.y0)}). Clique de novo no gráfico para mover.</div>
+        </>
       )
     case 'box':
       return (
@@ -142,8 +156,9 @@ export function RequirementsPanel() {
           <div className="menu" onMouseLeave={() => setMenu(false)}>
             <button onClick={() => { setMenu(false); setWizard(true) }}>{hasIndex ? 'Trocar função e objetivo (assistente)' : 'Função e objetivo (assistente)'}</button>
             <button onClick={() => { setMenu(false); addRequirement({ id: uid(), kind: 'limit', enabled: true, expr: 'E', min: undefined, max: undefined }) }}>Limite de propriedade</button>
-            <button onClick={() => { setMenu(false); addRequirement({ id: uid(), kind: 'group', enabled: true, groups: [] }) }}>Famílias de materiais</button>
+            <button onClick={() => { setMenu(false); addRequirement({ id: uid(), kind: 'group', enabled: true, classes: [] }) }}>Famílias de materiais</button>
             <button onClick={() => { setMenu(false); setTool('box') }}>Caixa no gráfico (arrastar)</button>
+            <button onClick={() => { setMenu(false); setTool('index') }}>Linha no gráfico (clicar)</button>
           </div>
         )}
       </div>

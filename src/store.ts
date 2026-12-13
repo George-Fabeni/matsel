@@ -123,7 +123,7 @@ export const useStore = create<State>((set, get) => {
           ...p,
           charts,
           activeChartId: p.activeChartId === id ? charts[0].id : p.activeChartId,
-          requirements: p.requirements.filter((r) => !(r.kind === 'box' && r.chartId === id)),
+          requirements: p.requirements.filter((r) => !((r.kind === 'box' || r.kind === 'line') && r.chartId === id)),
         }
       }),
     setActiveChart: (activeChartId) => patchProject((p) => ({ ...p, activeChartId })),

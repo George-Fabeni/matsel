@@ -1,7 +1,7 @@
 import type { MaterialDB } from './data/source'
 import { compile, evaluate, type Evaluated } from './expr'
 import { groupOf } from './labels'
-import type { Requirement } from './types'
+import { classKey, type Requirement } from './types'
 
 export interface SelectionResult {
   /** pass[i] = material i passa em todos os requisitos ativos. */
@@ -46,8 +46,31 @@ export function evalRequirement(req: Requirement, db: MaterialDB): { pass: Uint8
       return { pass }
     }
     case 'group': {
-      const set = new Set(req.groups)
-      for (let i = 0; i < n; i++) pass[i] = set.size === 0 || set.has(groupOf(db.materials[i])) ? 1 : 0
+      if (req.classes) {
+        const set = new Set(req.classes)
+        for (let i = 0; i < n; i++) {
+          const m = db.materials[i]
+          pass[i] = set.size === 0 || set.has(classKey(m.family, m.class)) ? 1 : 0
+        }
+      } else {
+        const set = new Set(req.groups ?? [])
+        for (let i = 0; i < n; i++) pass[i] = set.size === 0 || set.has(groupOf(db.materials[i])) ? 1 : 0
+      }
+      return { pass }
+    }
+    case 'line': {
+      const cx = compile(req.x.expr, db)
+      const cy = compile(req.y.expr, db)
+      const f = (v: number, log: boolean) => (log ? Math.log10(v) : v)
+      const ref = f(req.y0, req.y.log) - req.slope * f(req.x0, req.x.log)
+      for (let i = 0; i < n; i++) {
+        const m = db.materials[i]
+        const x = evaluate(cx, m, db)
+        const y = evaluate(cy, m, db)
+        if (!x || !y || (req.x.log && x.mid <= 0) || (req.y.log && y.mid <= 0)) continue
+        const c = f(y.mid, req.y.log) - req.slope * f(x.mid, req.x.log)
+        pass[i] = (req.above ? c >= ref : c <= ref) ? 1 : 0
+      }
       return { pass }
     }
     case 'box': {

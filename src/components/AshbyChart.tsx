@@ -6,7 +6,7 @@ import { useStore, useSelection } from '../store'
 import { compile, evaluate, evaluateAt, exprTitle, type Evaluated } from '../core/expr'
 import { groupOf, groupDef, groups } from '../core/labels'
 import { fmt, superscript, uid } from '../core/format'
-import type { ChartDef, IndexRequirement } from '../core/types'
+import type { ChartDef, IndexRequirement, LineRequirement } from '../core/types'
 
 const M = { top: 16, right: 20, bottom: 52, left: 70 }
 
@@ -51,7 +51,7 @@ function dataDomain(vals: (Evaluated | null)[], log: boolean): [number, number] 
   return [lo - pad, hi + pad]
 }
 
-export function AshbyChart({ chart }: { chart: ChartDef }) {
+export function AshbyChart({ chart, onAxisClick }: { chart: ChartDef; onAxisClick?: (axis: 'x' | 'y') => void }) {
   const db = useStore((s) => s.db)!
   const sel = useSelection()!
   const reqs = useStore((s) => s.project.requirements)
@@ -67,6 +67,8 @@ export function AshbyChart({ chart }: { chart: ChartDef }) {
   const [hover, setHover] = useState<{ i: number; px: number; py: number } | null>(null)
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null)
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number; mode: 'box' | 'pan'; dom?: { x: [number, number]; y: [number, number] } } | null>(null)
+  const [slopeText, setSlopeText] = useState<string | null>(null)
+  const [above, setAbove] = useState(true)
 
   useEffect(() => {
     const el = wrapRef.current
@@ -168,6 +170,36 @@ export function AshbyChart({ chart }: { chart: ChartDef }) {
   }, [indexDrawable, indexReq?.threshold, indexReq?.expr, W, H, domX[0], domX[1], domY[0], domY[1], chart.x.log, chart.y.log])
 
   const boxes = reqs.filter((r) => r.kind === 'box' && r.chartId === chart.id) as Extract<(typeof reqs)[number], { kind: 'box' }>[]
+  const lineReqs = reqs.filter((r): r is LineRequirement => r.kind === 'line' && r.chartId === chart.id)
+
+  // Inclinação sugerida: a do índice do projeto, quando ele usa as propriedades dos eixos.
+  const defaultSlope = (() => {
+    if (!indexDrawable || !chart.x.log || !chart.y.log) return 1
+    const x = Math.sqrt(domX[0] * domX[1])
+    const y = Math.sqrt(domY[0] * domY[1])
+    const h = 0.01
+    const m0 = Math.log(Mxy(x, y))
+    const dx = (Math.log(Mxy(x * Math.exp(h), y)) - m0) / h
+    const dy = (Math.log(Mxy(x, y * Math.exp(h))) - m0) / h
+    const s = -dx / dy
+    return Number.isFinite(s) ? Number(s.toPrecision(3)) : 1
+  })()
+
+  const linePaths = lineReqs.map((l) => {
+    if (l.x.expr !== chart.x.expr || l.y.expr !== chart.y.expr || l.x.log !== chart.x.log || l.y.log !== chart.y.log) return null
+    const yAt = (x: number) => (l.x.log && l.y.log ? l.y0 * (x / l.x0) ** l.slope
+      : l.y.log ? l.y0 * 10 ** (l.slope * (x - l.x0))
+      : l.x.log ? l.y0 + l.slope * Math.log10(x / l.x0)
+      : l.y0 + l.slope * (x - l.x0))
+    const pts: string[] = []
+    for (let k = 0; k <= 40; k++) {
+      const x = chart.x.log ? domX[0] * (domX[1] / domX[0]) ** (k / 40) : domX[0] + ((domX[1] - domX[0]) * k) / 40
+      const y = yAt(x)
+      if (!Number.isFinite(y) || (chart.y.log && y <= 0)) continue
+      pts.push(`${sx(x).toFixed(1)},${sy(y).toFixed(1)}`)
+    }
+    return pts.length > 1 ? { id: l.id, d: `M${pts.join('L')}`, enabled: l.enabled } : null
+  }).filter((p): p is { id: string; d: string; enabled: boolean } => !!p)
 
   const labelSet = new Set<number>()
   sel.ranked.slice(0, sel.rankReq ? 6 : 0).forEach((i) => labelSet.add(i))
@@ -183,9 +215,21 @@ export function AshbyChart({ chart }: { chart: ChartDef }) {
     if (e.button !== 0) return
     const { px, py } = local(e)
     if (tool === 'index') {
-      if (!indexDrawable || !indexReq) return
-      const T = Mxy(sx.invert(px), sy.invert(py))
-      if (Number.isFinite(T)) updateRequirement(indexReq.id, { threshold: Number(T.toPrecision(3)) })
+      const x0 = sx.invert(px)
+      const y0 = sy.invert(py)
+      // Índice do projeto desenhável nestes eixos e inclinação não alterada: move o corte do índice.
+      if (indexDrawable && indexReq && slopeText === null) {
+        const T = Mxy(x0, y0)
+        if (Number.isFinite(T)) updateRequirement(indexReq.id, { threshold: T })
+        return
+      }
+      // Caso geral: uma linha de seleção própria deste gráfico, com a inclinação escolhida.
+      const s = Number((slopeText ?? String(defaultSlope)).replace(',', '.'))
+      const slope = Number.isFinite(s) ? s : 1
+      const existing = lineReqs[0]
+      const patch = { x: { expr: chart.x.expr, log: chart.x.log }, y: { expr: chart.y.expr, log: chart.y.log }, slope, x0, y0, above }
+      if (existing) updateRequirement(existing.id, { ...patch, enabled: true })
+      else addRequirement({ id: uid(), kind: 'line', enabled: true, chartId: chart.id, ...patch })
       return
     }
     if (tool === 'box') setDrag({ x0: px, y0: py, x1: px, y1: py, mode: 'box' })
@@ -253,7 +297,7 @@ export function AshbyChart({ chart }: { chart: ChartDef }) {
   return (
     <div className="chart-wrap">
       <div ref={wrapRef} className="chart-canvas">
-        <svg width={W} height={H} onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp}
+        <svg id={`chart-svg-${chart.id}`} xmlns="http://www.w3.org/2000/svg" fontFamily="Inter, 'Segoe UI', Arial, sans-serif" width={W} height={H} onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp}
           onMouseLeave={() => { setCursor(null); setDrag(null) }} onWheel={onWheel}
           style={{ cursor: tool === 'select' ? (drag ? 'grabbing' : 'default') : 'crosshair', userSelect: 'none' }}
           role="img" aria-label={`Gráfico ${exprTitle(chart.y.expr, db)} versus ${exprTitle(chart.x.expr, db)}`}>
@@ -286,6 +330,7 @@ export function AshbyChart({ chart }: { chart: ChartDef }) {
               <ellipse cx={shapes[selIdx]!.cx} cy={shapes[selIdx]!.cy} rx={shapes[selIdx]!.rx + 3} ry={shapes[selIdx]!.ry + 3} fill="none" stroke="#111827" strokeWidth={2} pointerEvents="none" />
             )}
             {indexPath && <path d={indexPath} fill="none" stroke="#e0552b" strokeWidth={2} strokeDasharray="7 4" pointerEvents="none" />}
+            {linePaths.map((p) => <path key={p.id} d={p.d} fill="none" stroke="#e0552b" strokeWidth={2} strokeOpacity={p.enabled ? 1 : 0.3} pointerEvents="none" />)}
             {boxes.map((b) => {
               if (b.x.expr !== chart.x.expr || b.y.expr !== chart.y.expr) return null
               const x0 = sx(b.x.min), x1 = sx(b.x.max), y0 = sy(b.y.max), y1 = sy(b.y.min)
@@ -314,6 +359,14 @@ export function AshbyChart({ chart }: { chart: ChartDef }) {
           </g>
           <text x={(M.left + W - M.right) / 2} y={H - 12} textAnchor="middle" fontSize={13} fill="#1c2330">{chart.x.title || exprTitle(chart.x.expr, db)}</text>
           <text transform={`translate(18 ${(M.top + H - M.bottom) / 2}) rotate(-90)`} textAnchor="middle" fontSize={13} fill="#1c2330">{chart.y.title || exprTitle(chart.y.expr, db)}</text>
+          {onAxisClick && (
+            <g className="axis-hit" data-export="skip">
+              <rect x={M.left} y={H - M.bottom + 2} width={W - M.left - M.right} height={M.bottom - 2} fill="transparent"
+                onMouseDown={(e) => e.stopPropagation()} onClick={() => onAxisClick('x')}><title>Clique para trocar a propriedade do eixo X</title></rect>
+              <rect x={0} y={M.top} width={M.left - 2} height={H - M.top - M.bottom} fill="transparent"
+                onMouseDown={(e) => e.stopPropagation()} onClick={() => onAxisClick('y')}><title>Clique para trocar a propriedade do eixo Y</title></rect>
+            </g>
+          )}
         </svg>
         {hovered && hover && (
           <div className="tooltip" style={{ left: Math.min(hover.px + 12, W - 240), top: Math.max(hover.py - 54, 4) }}>
@@ -330,8 +383,23 @@ export function AshbyChart({ chart }: { chart: ChartDef }) {
             <span key={g.id}><i style={{ background: g.color }} />{g.label}</span>
           ))}
         </div>
+        {tool === 'index' && (
+          <span className="line-ctl">
+            <label>Inclinação
+              <input className="num" value={slopeText ?? String(defaultSlope).replace('.', ',')} aria-label="Inclinação da linha"
+                onChange={(e) => setSlopeText(e.target.value)} />
+            </label>
+            {slopeText !== null && <button className="link" onClick={() => setSlopeText(null)}>usar a do índice</button>}
+            <select value={above ? 'above' : 'below'} onChange={(e) => setAbove(e.target.value === 'above')} aria-label="Lado aprovado">
+              <option value="above">Passa acima da linha</option>
+              <option value="below">Passa abaixo da linha</option>
+            </select>
+          </span>
+        )}
         <span className="muted">
-          {tool === 'index' && (indexDrawable ? 'Clique no gráfico para posicionar a linha do índice' : 'A linha de índice precisa de eixos com as propriedades do índice')}
+          {tool === 'index' && (indexDrawable && slopeText === null
+            ? 'Clique no gráfico: a linha segue o índice do projeto e define o corte'
+            : 'Clique no gráfico para posicionar a linha (inclinação ao lado)')}
           {tool === 'box' && 'Arraste para criar uma caixa de seleção'}
           {tool === 'select' && cursor && `X = ${fmt(cursor.x)}   Y = ${fmt(cursor.y)}`}
         </span>
