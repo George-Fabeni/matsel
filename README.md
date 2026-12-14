@@ -68,3 +68,9 @@ O assistente e o painel passam a oferecê-lo sem outra mudança.
   linha do índice, ferramenta ▭ = arraste para criar uma caixa de seleção, engrenagem = eixos
   (aceita expressões como `E^(1/3)/rho`).
 - **Projeto**: salvo automaticamente no navegador; *Salvar* exporta um `.matsel.json`.
+
+## Publicar um site
+
+- `npm run build`: gera `dist/` com a base embutida (só para uso pessoal).
+- `npm run build:sem-dados`: gera `dist/` sem a base. Quem abrir o site escolhe o arquivo `dataset.json` na primeira visita e ele fica guardado no navegador.
+- A pasta `dist` pode ser arrastada para o Netlify Drop (app.netlify.com/drop) ou publicada no GitHub Pages. Os dados da Granta não podem ser redistribuídos: publique a versão sem dados.

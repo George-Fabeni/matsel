@@ -280,3 +280,6 @@ label.inline.big { font-size: 15px; margin: 8px 0; }
   .rail { flex-basis: 60px; }
   .axis-grid, .wz-form { grid-template-columns: minmax(0, 1fr); }
 }
+.import-ds .btn { display: inline-block; margin-top: 8px; cursor: pointer; }
+.import-ds .err { color: #b42318; }
+.import-ds code { background: #eef4fd; padding: 1px 5px; border-radius: 4px; }

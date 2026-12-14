@@ -46,7 +46,7 @@ interface State {
   showEnvelopes: boolean
 
   setDb(db: MaterialDB): void
-  setLoadError(e: string): void
+  setLoadError(e: string | null): void
   setModule(id: string): void
   setProject(p: Project): void
   renameProject(name: string): void

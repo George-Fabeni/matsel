@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore, downloadProject, newProject } from './store'
 import { dataSources, MaterialDB } from './core/data/source'
+import { loadStoredDataset, readDatasetFile, storeDataset } from './core/data/localStore'
 import { modules } from './modules/registry'
 import { Wizard } from './modules/selection/Wizard'
 import { Icon } from './components/Icon'
@@ -98,6 +99,37 @@ function Header() {
   )
 }
 
+/** Tela inicial quando o site não traz base embutida: o usuário escolhe o arquivo da base. */
+function ImportDataset({ error }: { error: string }) {
+  const { setDb, setLoadError } = useStore.getState()
+  const [busy, setBusy] = useState(false)
+  const onFile = async (f?: File) => {
+    if (!f) return
+    setBusy(true)
+    try {
+      const ds = await readDatasetFile(f)
+      await storeDataset(ds)
+      setLoadError(null)
+      setDb(new MaterialDB(ds))
+    } catch (e) {
+      setLoadError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="empty big pad import-ds">
+      <b>Escolha a base de materiais</b>
+      <p>Este site não traz dados de materiais embutidos. Abra o arquivo da base (<code>dataset.json</code>); ele fica guardado só neste navegador.</p>
+      <label className="btn primary">
+        {busy ? 'Carregando…' : 'Abrir arquivo da base'}
+        <input type="file" accept=".json,application/json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+      </label>
+      {error && <p className="err">{error}</p>}
+    </div>
+  )
+}
+
 export default function App() {
   const db = useStore((s) => s.db)
   const loadError = useStore((s) => s.loadError)
@@ -106,7 +138,14 @@ export default function App() {
   const { setDb, setLoadError, setModule } = useStore.getState()
 
   useEffect(() => {
-    dataSources[0].load().then((ds) => setDb(new MaterialDB(ds))).catch((e: Error) => setLoadError(e.message))
+    // 1º a base embutida no site; se não houver, a que o usuário importou neste navegador.
+    dataSources[0].load()
+      .then((ds) => setDb(new MaterialDB(ds)))
+      .catch(async () => {
+        const stored = await loadStoredDataset()
+        if (stored) setDb(new MaterialDB(stored))
+        else setLoadError('none')
+      })
   }, [setDb, setLoadError])
 
   const mod = modules.find((m) => m.id === active) ?? modules[0]
@@ -125,7 +164,7 @@ export default function App() {
         </nav>
         <div className="module">
           {loadError ? (
-            <div className="empty big pad"><b>Não foi possível carregar a base de dados</b><p>{loadError}</p><p className="muted">Gere o arquivo com: node scripts/convert-xlsx.mjs &lt;planilha.xlsx&gt;</p></div>
+            <ImportDataset error={loadError === 'none' ? '' : loadError} />
           ) : !db ? (
             <div className="empty big pad"><b>Carregando a base de materiais…</b></div>
           ) : (
