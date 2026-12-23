@@ -1,0 +1,43 @@
+/* Aba Fases (CALPHAD) */
+.fs-seg { display: inline-flex; border: 1px solid #d3d8df; border-radius: 8px; overflow: hidden; background: #fff; }
+.fs-seg button { border: none; background: none; padding: 7px 14px; cursor: pointer; font-size: 13px; }
+.fs-seg button + button { border-left: 1px solid #d3d8df; }
+.fs-seg button[aria-pressed='true'] { background: var(--accent-bg); color: var(--accent-dark); font-weight: 500; }
+.fs-seg button:disabled { opacity: .45; cursor: default; }
+.ds-tabs { margin-bottom: 16px; }
+.fs { max-width: 980px; }
+.fs p { margin: 8px 0; line-height: 1.5; }
+.fs-aviso { background: #fff7e6; border: 1px solid #f0d9a8; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; line-height: 1.5; }
+.fs-note { color: var(--warn); }
+.fs-old { opacity: .5; }
+.fs-comp { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; align-items: flex-start; }
+.fs-el { display: grid; grid-template-columns: auto 74px 22px; align-items: center; column-gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 4px 5px 10px; }
+.fs-el label { font-weight: 600; min-width: 20px; }
+.fs-el input { padding: 4px 6px; width: 74px; text-align: right; }
+.fs-el output { text-align: right; padding: 5px 6px; font-variant-numeric: tabular-nums; }
+.fs-el small { grid-column: 1 / -1; color: var(--muted); font-size: 11px; padding-top: 2px; }
+.fs-crits { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 12px 0 16px; }
+.fs-crits > div { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+.fs-crits small { color: var(--muted); font-size: 12px; }
+.fs-crits b { font-size: 20px; font-weight: 600; }
+.fs-chart { position: relative; margin-top: 10px; cursor: crosshair; }
+.fs-chart svg[role='img'] { display: block; width: 100%; height: auto; }
+.fs-ytitle { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.fs-xtitle { font-size: 12px; color: var(--muted); text-align: center; }
+.fs-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin: 4px 0; }
+.fs-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.fs-grid { stroke: #e8ebf0; }
+.fs-tick { font-size: 11px; fill: #5b6472; font-variant-numeric: tabular-nums; }
+.fs-crit { stroke: #aab2bf; stroke-dasharray: 2 3; }
+.fs-critl { font-size: 11px; fill: #1c2330; }
+.fs-hover { stroke: #5b6472; }
+.fs-sel { stroke: var(--accent); stroke-width: 1.5; opacity: .55; }
+.fs-tip { position: absolute; top: 60px; background: #fff; border: 1px solid #d3d8df; border-radius: 8px; box-shadow: 0 4px 14px #1c233022; padding: 8px 10px; font-size: 12px; pointer-events: none; z-index: 2; min-width: 190px; }
+.fs-tip div { display: flex; justify-content: space-between; gap: 14px; padding-top: 3px; }
+.fs-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 28px; }
+.fs-wide { grid-column: 1 / -1; overflow-x: auto; }
+.fs-bars > div { display: grid; grid-template-columns: minmax(120px, 1.4fr) 1fr 60px; gap: 10px; align-items: center; font-size: 13px; padding: 3px 0; }
+.fs-bar { height: 8px; border-radius: 4px; background: #eef1f6; overflow: hidden; }
+.fs-bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.fs-wait { opacity: .55; }
+.fs .ds-table thead th, .fs .ds-table thead td { color: var(--muted); font-size: 12px; }

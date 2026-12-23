@@ -1,0 +1,22 @@
+MÓDULO DE FASES (CALPHAD): CONCLUÍDO EM 2026-12-16.
+Nada foi commitado no git (as mudanças estão só na pasta de trabalho).
+
+CORRIGIDO
+- M2 não falha mais por falta de memória; falta de memória agora vira mensagem clara.
+- 2205 sai como duplex (68 % austenita + 32 % ferrita a 1050 °C), sem martensita.
+- D2 é tratado como aço de alta liga, não como inoxidável.
+- "Abrir MatSel.cmd" inicia tudo sem janelas; "Fechar MatSel.cmd" encerra. Log em .matsel/.
+
+TESTADO
+- No servidor: 1045, 4140, 304, 410, 430, 440C, 17-4PH, 2205, D2, M2, 12L14, ferro cinzento, 6061, 7075, 5083, 2090.
+- Na interface: 4140, 1045, 6061 e 2205, edição de elemento, clique no gráfico, mensagem com o servidor desligado.
+
+NÃO TESTADO
+- Duplo clique real em "Abrir MatSel.cmd" e a abertura automática do navegador (o resto do lançador foi testado).
+
+LIMITAÇÕES CONHECIDAS
+- 1º cálculo de cada composição: de ~15 s a 1 min 45 s (2205 e M2 são os mais lentos); depois fica em cache.
+- 2205 entre ~730 e 800 °C: pequenas oscilações entre as fases sigma, chi e Laves (energias muito próximas).
+- Solidus do 6061: 609 °C calculado, contra ~582 °C publicado.
+- M2 e D2 ficam fora da faixa da base (C, Cr, W, V altos): extrapolação, com aviso na tela.
+Ao mudar o cálculo, aumentar VERSAO em servidor.py (descarta o cache).

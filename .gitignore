@@ -25,3 +25,11 @@ dist-ssr
 
 # Base de dados licenciada (Granta): uso pessoal, nao versionar nem distribuir
 public/data/
+
+# Servidor de fases
+calphad-server/.venv/
+calphad-server/cache/
+__pycache__/
+
+# Estado do app aberto sem janela
+.matsel/

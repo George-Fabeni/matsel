@@ -3,6 +3,9 @@ import { useStore, useSelection } from '../../store'
 import { classLabel, familyLabel, groupDef, groupOf } from '../../core/labels'
 import { fmtRange } from '../../core/format'
 import type { MaterialRecord } from '../../core/types'
+import { sistemaDe } from '../../core/fases/composicao'
+import { FasesPanel } from '../fases/FasesPanel'
+import '../fases/fases.css'
 
 /** Seção de texto da ficha, recolhida por padrão: só o título aparece até clicar. */
 function TextSection({ title, rows }: { title: string; rows?: [string, string][] }) {
@@ -31,11 +34,14 @@ export function Datasheet({ m }: { m: MaterialRecord }) {
   const db = useStore((s) => s.db)!
   const compareIds = useStore((s) => s.project.compareIds)
   const sel = useSelection()!
-  const { toggleCompare, select, setModule } = useStore.getState()
+  const { toggleCompare, select, setModule, setDatasheetTab } = useStore.getState()
   const [hideEmpty, setHideEmpty] = useState(true)
+  const tab = useStore((s) => s.datasheetTab)
   const groupsOfProps = [...new Set(db.props.map((p) => p.group))]
   const i = db.materials.indexOf(m)
   const g = groupDef(groupOf(m))
+  // Só aços/ferros fundidos e ligas de alumínio têm base termodinâmica.
+  const sistema = sistemaDe(m)
 
   return (
     <article className="datasheet">
@@ -49,6 +55,13 @@ export function Datasheet({ m }: { m: MaterialRecord }) {
         <button className="btn" onClick={() => toggleCompare(m.id)}>{compareIds.includes(m.id) ? 'Remover da comparação' : 'Comparar'}</button>
         <button className="btn" onClick={() => { select(m.id); setModule('selection') }}>Ver no gráfico</button>
       </div>
+      {sistema && (
+        <div className="fs-seg ds-tabs" role="group" aria-label="Seções da ficha">
+          <button aria-pressed={tab === 'props'} onClick={() => setDatasheetTab('props')}>Propriedades</button>
+          <button aria-pressed={tab === 'fases'} onClick={() => setDatasheetTab('fases')}>Fases</button>
+        </div>
+      )}
+      {sistema && tab === 'fases' ? <FasesPanel key={m.id} m={m} sistema={sistema} /> : <>
       <div className="ds-grid">
         <TextSection title="Informações gerais" rows={m.info} />
         <TextSection title="Composição" rows={m.comp} />
@@ -74,6 +87,7 @@ export function Datasheet({ m }: { m: MaterialRecord }) {
         })}
       </div>
       <p className="muted small">Valores em faixa mínimo – máximo, 3 algarismos significativos.</p>
+      </>}
     </article>
   )
 }

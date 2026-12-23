@@ -1,4 +1,3 @@
 @echo off
-cd /d "%~dp0"
-start "" http://localhost:5173
-npm run dev -- --port 5173
+rem Abre o MatSel no navegador, sem janela de terminal. Para encerrar: Fechar MatSel.cmd
+start "" wscript.exe "%~dp0scripts\oculto.vbs"

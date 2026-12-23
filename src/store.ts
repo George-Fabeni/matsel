@@ -40,6 +40,7 @@ interface State {
   project: Project
   selectedId: string | null
   datasheetId: string | null
+  datasheetTab: 'props' | 'fases'
   wizardOpen: boolean
   tool: ChartTool
   hideFailed: boolean
@@ -61,6 +62,7 @@ interface State {
   setActiveChart(id: string): void
   select(id: string | null): void
   openDatasheet(id: string): void
+  setDatasheetTab(t: 'props' | 'fases'): void
   toggleCompare(id: string): void
   setWizard(open: boolean): void
   setTool(t: ChartTool): void
@@ -77,6 +79,7 @@ export const useStore = create<State>((set, get) => {
     project: loadSaved(),
     selectedId: null,
     datasheetId: null,
+    datasheetTab: 'props',
     wizardOpen: false,
     tool: 'select',
     hideFailed: false,
@@ -129,6 +132,7 @@ export const useStore = create<State>((set, get) => {
     setActiveChart: (activeChartId) => patchProject((p) => ({ ...p, activeChartId })),
     select: (selectedId) => set({ selectedId }),
     openDatasheet: (id) => set({ datasheetId: id, selectedId: id, module: 'explore' }),
+    setDatasheetTab: (datasheetTab) => set({ datasheetTab }),
     toggleCompare: (id) =>
       patchProject((p) => ({
         ...p,

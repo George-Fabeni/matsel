@@ -8,8 +8,12 @@ e cálculos mecânicos.
 
 ```powershell
 npm install
-npm run dev
+npm start
 ```
+
+`npm start` (ou `Abrir MatSel.cmd`) inicia o app e o servidor de fases; `npm run dev` inicia só o app.
+`Abrir MatSel.cmd` roda sem janelas; para encerrar, use `Fechar MatSel.cmd`.
+O servidor usa Python: veja `calphad-server/README.md`.
 
 Abra http://localhost:5173. Para gerar uma versão estática: `npm run build` (sai em `dist/`).
 
@@ -47,6 +51,7 @@ src/
     compare/            comparação lado a lado
     calc/               cálculo e dimensionamento de vigas
     eco/                esboço do módulo ecológico
+    fases/              aba Fases da ficha (cliente em core/fases, cálculo em calphad-server/)
   store.ts              estado global (zustand) e salvamento automático do projeto
 ```
 
