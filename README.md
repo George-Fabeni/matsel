@@ -1,8 +1,44 @@
 # MatSel: seleção de materiais
 
-App de seleção de materiais no estilo dos gráficos de Ashby: base de propriedades,
-gráficos com elipses e envoltórias por família, requisitos em funil, índices de desempenho
-e cálculos mecânicos.
+App de seleção de materiais no estilo dos gráficos de Ashby. Reúne base de propriedades,
+gráficos com envoltórias por família, requisitos em funil, índices de desempenho,
+cálculos de viga e previsão de fases de aços e ligas de alumínio.
+
+![Tela de seleção: requisitos à esquerda, gráfico de Ashby com a linha do índice no centro e ficha resumida à direita](docs/prints/selecao.png)
+
+> Os prints usam uma base de demonstração com valores típicos aproximados. O repositório não inclui
+> nenhuma base de materiais: veja [Dados](#dados).
+
+## O que o app faz
+
+- **Seleção**: combina limites de propriedade, famílias e índice de desempenho, e mostra quantos materiais restam a cada requisito.
+- **Gráficos de Ashby**: qualquer propriedade ou expressão nos eixos, linha do índice, caixa de seleção e exportação em PNG.
+- **Assistente**: deduz o índice de desempenho a partir do componente, da restrição e do objetivo.
+- **Explorar**: ficha de cada material, com até 43 propriedades em faixa mínimo–máximo.
+- **Fases**: equilíbrio, solidificação (Scheil) e microestrutura estimada de aços e ligas de alumínio (CALPHAD).
+- **Comparar**: até 6 materiais lado a lado, com o melhor valor destacado.
+- **Cálculos**: viga em flexão e dimensionamento dos melhores candidatos.
+- **Eco** (em construção): CO₂, energia e água da produção primária dos materiais comparados.
+
+### Assistente
+
+![Assistente na etapa de objetivo, com o índice deduzido e a prévia do ranking](docs/prints/assistente.png)
+
+### Ficha do material
+
+![Ficha do aço 4140 com propriedades agrupadas por tema](docs/prints/ficha.png)
+
+### Fases (CALPHAD)
+
+![Aba Fases do aço 1045, com temperaturas críticas e gráfico de fases por temperatura](docs/prints/fases.png)
+
+### Comparação
+
+![Comparação lado a lado de quatro materiais](docs/prints/comparar.png)
+
+### Cálculos
+
+![Cálculo de viga em flexão e dimensionamento dos candidatos](docs/prints/calculos.png)
 
 ## Como rodar
 
@@ -13,7 +49,8 @@ npm start
 
 `npm start` (ou `Abrir MatSel.cmd`) inicia o app e o servidor de fases; `npm run dev` inicia só o app.
 `Abrir MatSel.cmd` roda sem janelas; para encerrar, use `Fechar MatSel.cmd`.
-O servidor usa Python: veja `calphad-server/README.md`.
+O lançador foi feito para Windows; em outros sistemas, use `npm run dev`.
+O servidor de fases usa Python e é opcional: veja `calphad-server/README.md`.
 
 Abra http://localhost:5173. Para gerar uma versão estática: `npm run build` (sai em `dist/`).
 
@@ -27,6 +64,8 @@ node scripts/convert-xlsx.mjs "C:\Users\<você>\Documents\EduPack2020_Level3_pro
 
 `scripts/catalog.json` mapeia cada coluna da planilha para uma propriedade (chave usada nas
 expressões, nome em português, símbolo, unidade e grupo). Coluna nova = linha nova no catálogo.
+
+A base não vem no repositório. Sem ela, o app abre e pede um arquivo `dataset.json`.
 
 Os dados do EduPack são licenciados pela Ansys Granta para uso educacional/pessoal.
 A pasta `public/data/` está no `.gitignore`: não publique nem distribua esse arquivo.
