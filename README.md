@@ -56,21 +56,12 @@ Abra http://localhost:5173. Para gerar uma versão estática: `npm run build` (s
 
 ## Dados
 
-O app lê `public/data/dataset.json`. Para gerá-lo a partir da planilha exportada do EduPack:
-
-```powershell
-node scripts/convert-xlsx.mjs "C:\Users\<você>\Documents\EduPack2020_Level3_propriedades.xlsx"
-```
+O app lê `public/data/dataset.json`.
 
 `scripts/catalog.json` mapeia cada coluna da planilha para uma propriedade (chave usada nas
 expressões, nome em português, símbolo, unidade e grupo). Coluna nova = linha nova no catálogo.
 
 A base não vem no repositório. Sem ela, o app abre e pede um arquivo `dataset.json`.
-
-Os dados do EduPack são licenciados pela Ansys Granta para uso educacional/pessoal.
-A pasta `public/data/` está no `.gitignore`: não publique nem distribua esse arquivo.
-Para distribuir o app, gere um `dataset.json` a partir de fontes abertas no mesmo formato
-(`src/core/types.ts → Dataset`) ou registre outra fonte em `src/core/data/source.ts`.
 
 ## Arquitetura
 
